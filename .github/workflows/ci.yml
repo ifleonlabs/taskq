@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Test & scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync
+      - run: uv run pytest -q
+      - name: Lint (ruff)
+        run: uvx ruff check src
+        continue-on-error: true
+      - name: pip-audit
+        continue-on-error: true
+        run: |
+          uv export --no-dev --format requirements-txt -o requirements.txt
+          uvx pip-audit -r requirements.txt
+      - name: bandit
+        continue-on-error: true
+        run: uvx bandit -r src -ll
